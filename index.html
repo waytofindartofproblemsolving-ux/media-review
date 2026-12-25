@@ -1,0 +1,473 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+  <meta name="referrer" content="no-referrer">
+  <title>访问受限</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100%;
+      background: #0b0d11;
+      color: #e6e9ef;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    body {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px;
+      background: radial-gradient(circle at 50% 15%, #171d28 0%, #0b0d11 72%);
+    }
+    .hidden { display: none !important; }
+
+    /* Locked / Error Card */
+    .card {
+      width: 100%;
+      max-width: 380px;
+      padding: 36px 28px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      text-align: center;
+      backdrop-filter: blur(12px);
+    }
+    .icon {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 18px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #9aa4b2;
+    }
+    .card h1 {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      margin-bottom: 10px;
+    }
+    .card p {
+      font-size: 14px;
+      line-height: 1.65;
+      color: #8b95a5;
+    }
+    .retry-btn {
+      margin-top: 20px;
+      padding: 10px 22px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f3f5f8;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.18s ease;
+    }
+    .retry-btn:hover { background: rgba(255, 255, 255, 0.14); }
+
+    /* Authorized Player Layout */
+    .viewer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      max-width: 520px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      font-size: 12px;
+      color: #b4bdc9;
+      letter-spacing: 0.04em;
+    }
+    .badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 8px rgba(74, 222, 128, 0.65);
+    }
+    .stage {
+      position: relative;
+      height: min(80dvh, 840px);
+      aspect-ratio: 9 / 16;
+      max-width: calc(100vw - 32px);
+      border-radius: 16px;
+      overflow: hidden;
+      background: #050608;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.62);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    @media (max-aspect-ratio: 9/16) {
+      .stage {
+        width: calc(100vw - 24px);
+        height: auto;
+        max-height: 82dvh;
+      }
+    }
+    .stage video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000;
+      display: block;
+    }
+    .poster-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: blur(8px) brightness(0.42);
+      transform: scale(1.06);
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+    .loader-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      gap: 14px;
+      background: rgba(9, 11, 16, 0.45);
+      transition: opacity 0.3s ease;
+    }
+    .spinner {
+      width: 30px;
+      height: 30px;
+      border: 2.5px solid rgba(255, 255, 255, 0.15);
+      border-top-color: #e6e9ef;
+      border-radius: 50%;
+      animation: spin 0.85s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .status-text {
+      font-size: 13px;
+      color: #d6dce6;
+      letter-spacing: 0.02em;
+    }
+    .progress-track {
+      width: 180px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+    .progress-bar {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: #e6e9ef;
+      transition: width 0.15s linear;
+    }
+    .footnote {
+      font-size: 12px;
+      color: #6b7485;
+      letter-spacing: 0.02em;
+    }
+  </style>
+</head>
+<body>
+  <!-- Unauthorized / Invalid Key Screen -->
+  <main id="locked-view" class="card">
+    <div class="icon" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="4" y="11" width="16" height="10" rx="2"/>
+        <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+      </svg>
+    </div>
+    <h1 id="locked-title">访问受限</h1>
+    <p id="locked-desc">此页面仅限通过评审专属链接访问，请确认链接完整有效。</p>
+    <button id="retry-btn" class="retry-btn hidden" type="button">重新加载</button>
+  </main>
+
+  <!-- Authorized Video Preview Screen -->
+  <main id="player-view" class="viewer hidden">
+    <div class="badge">
+      <span class="badge-dot"></span>
+      <span>评审专属预览</span>
+    </div>
+    <div class="stage" oncontextmenu="return false;">
+      <img id="poster-bg" class="poster-bg hidden" alt="">
+      <video
+        id="video-player"
+        class="hidden"
+        controls
+        playsinline
+        webkit-playsinline
+        x5-playsinline="true"
+        x5-video-player-type="h5"
+        preload="auto"
+        controlsList="nodownload"
+        disablePictureInPicture
+      ></video>
+      <div id="loader" class="loader-overlay">
+        <div class="spinner"></div>
+        <div id="status-text" class="status-text">正在验证访问权限...</div>
+        <div class="progress-track">
+          <div id="progress-bar" class="progress-bar"></div>
+        </div>
+      </div>
+    </div>
+    <div class="footnote">仅限评审查阅 · 请勿对外转发链接</div>
+  </main>
+
+  <script>
+    (function () {
+      const lockedView = document.getElementById('locked-view');
+      const lockedTitle = document.getElementById('locked-title');
+      const lockedDesc = document.getElementById('locked-desc');
+      const retryBtn = document.getElementById('retry-btn');
+      const playerView = document.getElementById('player-view');
+      const posterBg = document.getElementById('poster-bg');
+      const videoEl = document.getElementById('video-player');
+      const loader = document.getElementById('loader');
+      const statusText = document.getElementById('status-text');
+      const progressBar = document.getElementById('progress-bar');
+
+      const CDN_BASE = 'https://fastly.jsdelivr.net/gh/waytofindartofproblemsolving-ux/media-review@main/';
+      const CDN_BASE_2 = 'https://gcore.jsdelivr.net/gh/waytofindartofproblemsolving-ux/media-review@main/';
+      const objectUrls = [];
+
+      window.addEventListener('pagehide', function () {
+        for (const u of objectUrls) {
+          try { URL.revokeObjectURL(u); } catch (_) {}
+        }
+      });
+
+      function showLocked(title, desc, canRetry) {
+        document.title = title;
+        playerView.classList.add('hidden');
+        lockedView.classList.remove('hidden');
+        lockedTitle.textContent = title;
+        lockedDesc.textContent = desc;
+        retryBtn.classList.toggle('hidden', !canRetry);
+      }
+
+      function extractKey() {
+        const hash = (window.location.hash || '').replace(/^#/, '');
+        if (hash) {
+          const hp = new URLSearchParams(hash);
+          if (hp.get('k')) return hp.get('k').trim();
+          if (/^[A-Za-z0-9_-]{43}$/.test(hash)) return hash;
+        }
+        const sp = new URLSearchParams(window.location.search || '');
+        const sk = sp.get('k');
+        if (sk) {
+          const clean = sk.trim();
+          try {
+            window.history.replaceState(null, '', window.location.pathname + '#k=' + encodeURIComponent(clean));
+          } catch (_) {}
+          return clean;
+        }
+        return null;
+      }
+
+      function decodeBase64Url(str) {
+        if (!str || !/^[A-Za-z0-9_-]{43}$/.test(str)) return null;
+        const b64 = str.replace(/-/g, '+').replace(/_/g, '/') + '=';
+        const bin = atob(b64);
+        if (bin.length !== 32) return null;
+        const out = new Uint8Array(32);
+        for (let i = 0; i < 32; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      }
+
+      async function fetchWithProgress(urls, onProgress) {
+        let lastErr = null;
+        for (const url of urls) {
+          try {
+            const resp = await fetch(url, { cache: 'default' });
+            if (!resp.ok) throw new Error('HTTP ' + resp.status);
+            const total = Number(resp.headers.get('content-length') || 0);
+            if (resp.body && resp.body.getReader && total > 0) {
+              const reader = resp.body.getReader();
+              const chunks = [];
+              let received = 0;
+              while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                chunks.push(value);
+                received += value.byteLength;
+                if (onProgress) onProgress(Math.min(1, received / total));
+              }
+              const merged = new Uint8Array(received);
+              let offset = 0;
+              for (const chunk of chunks) {
+                merged.set(chunk, offset);
+                offset += chunk.byteLength;
+              }
+              return merged.buffer;
+            }
+            const buf = await resp.arrayBuffer();
+            if (onProgress) onProgress(1);
+            return buf;
+          } catch (err) {
+            lastErr = err;
+          }
+        }
+        throw lastErr || new Error('Network error');
+      }
+
+      async function decryptBuffer(cryptoKey, buf) {
+        const bytes = new Uint8Array(buf);
+        if (bytes.byteLength <= 28) throw new Error('Invalid payload');
+        const iv = bytes.subarray(0, 12);
+        const body = bytes.subarray(12);
+        return await window.crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv: iv },
+          cryptoKey,
+          body
+        );
+      }
+
+      function attachVideoBlob(blob, posterUrl) {
+        if (posterUrl) videoEl.setAttribute('poster', posterUrl);
+        const blobUrl = URL.createObjectURL(blob);
+        objectUrls.push(blobUrl);
+
+        let fallbackTried = false;
+        function triggerDataUrlFallback() {
+          if (fallbackTried) return;
+          fallbackTried = true;
+          const reader = new FileReader();
+          reader.onload = function () {
+            videoEl.innerHTML = '';
+            const src = document.createElement('source');
+            src.type = 'video/mp4';
+            src.src = reader.result;
+            videoEl.appendChild(src);
+            videoEl.load();
+          };
+          reader.readAsDataURL(blob);
+        }
+
+        videoEl.innerHTML = '';
+        const source = document.createElement('source');
+        source.type = 'video/mp4';
+        source.src = blobUrl;
+        source.onerror = triggerDataUrlFallback;
+        videoEl.onerror = triggerDataUrlFallback;
+        videoEl.appendChild(source);
+        videoEl.load();
+      }
+
+      async function init() {
+        const rawKey = extractKey();
+        const keyBytes = decodeBase64Url(rawKey);
+        if (!keyBytes) {
+          showLocked('访问受限', '此页面仅限通过评审专属链接访问，请确认链接包含完整访问密钥。', false);
+          return;
+        }
+        if (!window.crypto || !window.crypto.subtle) {
+          showLocked('浏览器不支持', '当前环境不支持安全加密播放，请使用 Chrome、Edge 或 Safari 通过 HTTPS 访问。', false);
+          return;
+        }
+
+        showLocked('正在验证', '正在核验评审访问权限，请稍候...', false);
+
+        let cryptoKey;
+        try {
+          cryptoKey = await window.crypto.subtle.importKey(
+            'raw',
+            keyBytes,
+            { name: 'AES-GCM' },
+            false,
+            ['decrypt']
+          );
+        } catch (_) {
+          showLocked('访问受限', '评审链接密钥格式无效，无法访问。', false);
+          return;
+        }
+
+        // Step 1: Verify key quickly via encrypted poster (~46 KB) before exposing player UI
+        let posterUrl = null;
+        try {
+          const encPoster = await fetchWithProgress([
+            './assets/p.bin',
+            CDN_BASE + 'assets/p.bin',
+            CDN_BASE_2 + 'assets/p.bin'
+          ]);
+          const plainPoster = await decryptBuffer(cryptoKey, encPoster);
+          const posterBlob = new Blob([plainPoster], { type: 'image/jpeg' });
+          posterUrl = URL.createObjectURL(posterBlob);
+          objectUrls.push(posterUrl);
+          posterBg.src = posterUrl;
+          posterBg.classList.remove('hidden');
+          document.title = '评审作品预览';
+          lockedView.classList.add('hidden');
+          playerView.classList.remove('hidden');
+        } catch (err) {
+          if (err && err.name === 'OperationError') {
+            showLocked('访问受限', '评审链接无效或密钥不匹配，无权查看此内容。', false);
+          } else {
+            showLocked('加载失败', '网络连接异常，未能获取预览资源，请点击重试。', true);
+          }
+          return;
+        }
+
+        // Step 2: Fetch and decrypt video
+        statusText.textContent = '正在加载评审视频... 0%';
+        progressBar.style.width = '10%';
+
+        try {
+          const encVideo = await fetchWithProgress(
+            [
+              './assets/m.bin',
+              CDN_BASE + 'assets/m.bin',
+              CDN_BASE_2 + 'assets/m.bin'
+            ],
+            function (ratio) {
+              const pct = Math.round(ratio * 100);
+              statusText.textContent = '正在加载评审视频... ' + pct + '%';
+              progressBar.style.width = (10 + Math.round(ratio * 82)) + '%';
+            }
+          );
+
+          statusText.textContent = '正在安全解密视频...';
+          progressBar.style.width = '96%';
+          const plainVideo = await decryptBuffer(cryptoKey, encVideo);
+          const videoBlob = new Blob([plainVideo], { type: 'video/mp4' });
+
+          attachVideoBlob(videoBlob, posterUrl);
+          progressBar.style.width = '100%';
+          videoEl.classList.remove('hidden');
+          loader.classList.add('hidden');
+          posterBg.classList.add('hidden');
+        } catch (err) {
+          if (err && err.name === 'OperationError') {
+            showLocked('访问受限', '评审链接密钥校验失败，无权查看此内容。', false);
+          } else {
+            showLocked('视频加载失败', '网络波动导致视频未能完整加载，请点击重试。', true);
+          }
+        }
+      }
+
+      retryBtn.addEventListener('click', init);
+      window.addEventListener('hashchange', function () {
+        if (playerView.classList.contains('hidden')) init();
+      });
+      init();
+    })();
+  </script>
+</body>
+</html>
